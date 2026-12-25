@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HORROR WNI</title>
+
+<style>
+*{
+box-sizing:border-box;
+touch-action:none;
+user-select:none;
+-webkit-tap-highlight-color:transparent;
+}
+
+html,body{
+margin:0;
+width:100%;
+height:100%;
+overflow:hidden;
+background:#000;
+color:white;
+font-family:Arial,sans-serif;
+}
+
+#gameArea{
+position:absolute;
+top:0;
+left:0;
+width:100vw;
+height:100vh;
+overflow:hidden;
+background:black;
+}
+
+@media(orientation:portrait){
+#gameArea{
+width:100vh;
+height:100vw;
+transform-origin:top left;
+transform:translateX(100vw) rotate(90deg);
+}
+}
+
+canvas{
+position:absolute;
+inset:0;
+width:100%;
+height:100%;
+}
+
+#hud{
+position:absolute;
+top:12px;
+left:15px;
+pointer-events:none;
+font-size:14px;
+text-shadow:2px 2px 5px black;
+}
+
+#objective{
+color:#ffda73;
+margin-top:5px;
+}
+
+#msg{
+color:#ffaaaa;
+margin-top:6px;
+}
+
+#joy{
+position:absolute;
+left:25px;
+bottom:20px;
+width:110px;
+height:110px;
+border:2px solid #ffffff77;
+background:#ffffff18;
+border-radius:50%;
+}
+
+#stick{
+position:absolute;
+left:33px;
+top:33px;
+width:40px;
+height:40px;
+background:#ffffff99;
+border-radius:50%;
+pointer-events:none;
+}
+
+.control{
+position:absolute;
+right:20px;
+width:65px;
+height:65px;
+border-radius:50%;
+border:2px solid #ffffff88;
+background:#222b;
+color:white;
+font-weight:bold;
+}
+
+#flash{
+bottom:105px;
+font-size:26px;
+}
+
+#enter{
+bottom:22px;
+font-size:14px;
+}
+
+#danger{
+position:absolute;
+inset:0;
+pointer-events:none;
+opacity:0;
+box-shadow:inset 0 0 90px 35px #a00000;
+z-index:2;
+}
+
+#menu{
+position:absolute;
+inset:0;
+z-index:10;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+text-align:center;
+background:radial-gradient(#382020,#080505);
+}
+
+h1{
+color:#e21b1b;
+font-size:clamp(30px,8vmin,75px);
+letter-spacing:5px;
+margin:8px;
+text-shadow:0 0 20px #c00;
+}
+
+#play{
+background:#900;
+border:2px solid #ff5555;
+border-radius:8px;
+color:white;
+padding:12px 35px;
+font-size:20px;
+font-weight:bold;
+margin-top:15px;
+}
+
+p{
+margin:5px;
+}
+
+#loading{
+position:absolute;
+inset:0;
+z-index:30;
+background:#050505;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+}
+
+#loading h2{
+color:#d11;
+letter-spacing:5px;
+font-size:clamp(22px,5vmin,45px);
+}
+
+#loadTrack{
+width:65%;
+height:12px;
+border:1px solid #a33;
+background:#210909;
+border-radius:10px;
+overflow:hidden;
+}
+
+#loadBar{
+width:0%;
+height:100%;
+background:linear-gradient(90deg,#600,#f22);
+box-shadow:0 0 15px red;
+transition:width .2s;
+}
+
+#loadText{
+color:#aaa;
+margin-top:12px;
+font-size:14px;
+}
+
+#jumpscare{
+position:absolute;
+inset:0;
+z-index:50;
+display:none;
+background:black;
+overflow:hidden;
+}
+
+#jumpscare img{
+width:100%;
+height:100%;
+object-fit:cover;
+animation:scare .7s ease-out forwards;
+}
+
+@keyframes scare{
+0%{transform:scale(.7) rotate(-4deg);filter:brightness(2);}
+20%{transform:scale(1.3) rotate(3deg);}
+40%{transform:scale(1.1) rotate(-3deg);}
+60%{transform:scale(1.4) rotate(2deg);}
+100%{transform:scale(1.5);filter:brightness(.7);}
+}
+
+#version{
+color:#888;
+font-size:12px;
+margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="gameArea">
+
+<canvas id="game"></canvas>
+
+<div id="danger"></div>
+
+<div id="hud">
+<b>HORROR WNI</b>
+<div id="score">Kunci: 0/3</div>
+<div id="objective">Misi: Cari 3 kunci</div>
+<div id="msg"></div>
+</div>
+
+<div id="joy">
+<div id="stick"></div>
+</div>
+
+<button class="control" id="flash">🔦</button>
+<button class="control" id="enter">ENTER</button>
+
+<div id="menu">
+<h1 id="heading">HORROR WNI</h1>
+<p id="description">Cari 3 kunci dan kabur dari rumah!</p>
+<p>Analog: berjalan</p>
+<p>Geser layar: melihat sekitar</p>
+<p>ENTER: mengambil barang / membuka pintu</p>
+<button id="play">PLAY GAME</button>
+<div id="version">HORROR WNI • V2.0</div>
+</div>
+
+<div id="loading">
+<h2>HORROR WNI</h2>
+<div id="loadTrack">
+<div id="loadBar"></div>
+</div>
+<div id="loadText">Loading... 0%</div>
+</div>
+
+<div id="jumpscare">
+<img src="jumscare.png" alt="">
+</div>
+
+</div>
+
+<audio id="music" src="horror.mp3" loop preload="auto"></audio>
+<audio id="monsterSound" src="monster.mp3" loop preload="auto"></audio>
+<audio id="deathSound" src="mati.mp3" preload="auto"></audio>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const canvas=$("game");
+const ctx=canvas.getContext("2d");
+const area=$("gameArea");
+
+const music=$("music");
+const monsterSound=$("monsterSound");
+const deathSound=$("deathSound");
+
+let W=480,H=270;
+let player,enemy,items,props;
+
+let keys=0;
+let flashlight=true;
+let running=false;
+
+let joyX=0,joyY=0,pitch=0;
+let last=0,enemyTime=0,messageTime=0;
+let joyId=null,lookId=null;
+let lookX=0,lookY=0;
+let elapsed=0;
+let deathTimer=null;
+
+music.volume=.55;
+monsterSound.volume=0;
+deathSound.volume=.8;
+
+function safePlay(audio){
+const p=audio.play();
+if(p!==undefined)p.catch(()=>{});
+}
+
+function stopAudio(audio){
+audio.pause();
+try{audio.currentTime=0;}catch(e){}
+}
+
+function resize(){
+W=480;
+H=Math.max(160,Math.round(
+W*area.clientHeight/Math.max(1,area.clientWidth)
+));
+
+canvas.width=W;
+canvas.height=H;
+}
+
+window.addEventListener("resize",resize);
+resize();
+
+// =======================
+// LOADING ASSET
+// =======================
+
+const textures=[];
+const monsterImg=new Image();
+const scareImg=new Image();
+
+let loaded=0;
+const total=8;
+const loadStart=performance.now();
+
+function assetLoaded(){
+loaded++;
+
+const percent=Math.round(loaded/total*100);
+
+$("loadBar").style.width=percent+"%";
+$("loadText").textContent="Loading... "+percent+"%";
+
+if(loaded>=total){
+const delay=Math.max(300,1800-(performance.now()-loadStart));
+
+setTimeout(()=>{
+$("loading").style.display="none";
+},delay);
+}
+}
+
+function loadImage(img,src){
+img.onload=assetLoaded;
+img.onerror=assetLoaded;
+img.src=src;
+}
+
+for(let i=1;i<=6;i++){
+const img=new Image();
+textures.push(img);
+loadImage(img,"tembok"+i+".png");
+}
+
+loadImage(monsterImg,"MONSTER.png");
+loadImage(scareImg,"jumscare.png");
+
+// =======================
+// MAP RUMAH
+// =======================
+
+const map=[
+"111111111111111111111",
+"100000100000001000001",
+"100000100000001000001",
+"100000000000000000001",
+"111011111011111011101",
+"100000000000000000001",
+"100000100000001000001",
+"100000100000001000001",
+"111011111011111011101",
+"100000000000000000001",
+"100000100000001000001",
+"100000100000001000001",
+"100000000000000000001",
+"111111111111111111111"
+];
+
+function wall(x,y){
+const ix=Math.floor(x);
+const iy=Math.floor(y);
+return !map[iy]||map[iy][ix]!=="0";
+}
+
+function distance(a,b){
+return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+function notify(text,time=2){
+$("msg").textContent=text;
+messageTime=time;
+}
+
+// =======================
+// RESET GAME
+// =======================
+
+function reset(){
+
+player={x:2.5,y:1.5,a:0};
+
+enemy={
+x:17.5,
+y:10.5,
+a:0
+};
+
+items=[
+{x:3.5,y:6.5,type:"key",taken:false},
+{x:10.5,y:10.5,type:"key",taken:false},
+{x:18.5,y:2.5,type:"key",taken:false},
+{x:18.5,y:12.5,type:"exit",taken:false}
+];
+
+props=[
+{x:1.5,y:2.5,type:"shelf"},
+{x:4.5,y:1.5,type:"table"},
+{x:8.5,y:1.5,type:"shelf"},
+{x:12.5,y:2.5,type:"cabinet"},
+{x:16.5,y:1.5,type:"shelf"},
+{x:2.5,y:5.5,type:"table"},
+{x:4.5,y:7.5,type:"shelf"},
+{x:8.5,y:6.5,type:"cabinet"},
+{x:12.5,y:5.5,type:"table"},
+{x:17.5,y:7.5,type:"shelf"},
+{x:2.5,y:10.5,type:"shelf"},
+{x:4.5,y:12.5,type:"table"},
+{x:8.5,y:10.5,type:"cabinet"},
+{x:12.5,y:12.5,type:"shelf"},
+{x:16.5,y:11.5,type:"table"}
+];
+
+keys=0;
+pitch=0;
+flashlight=true;
+joyX=joyY=0;
+joyId=lookId=null;
+enemyTime=0;
+elapsed=0;
+
+$("score").textContent="Kunci: 0/3";
+$("objective").textContent="Misi: Cari 3 kunci";
+$("flash").style.opacity=1;
+$("stick").style.transform="translate(0,0)";
+$("danger").style.opacity=0;
+$("jumpscare").style.display="none";
+
+notify("Cari kunci di setiap ruangan!",4);
+}
+
+// =======================
+// LANDSCAPE
+// =======================
+
+async function fullscreen(){
+try{
+if(document.documentElement.requestFullscreen){
+await document.documentElement.requestFullscreen();
+}
+}catch(e){}
+
+try{
+if(screen.orientation&&screen.orientation.lock){
+await screen.orientation.lock("landscape");
+}
+}catch(e){}
+
+resize();
+}
+
+// =======================
+// MULAI GAME
+// =======================
+
+$("play").onclick=()=>{
+
+clearTimeout(deathTimer);
+reset();
+
+stopAudio(deathSound);
+stopAudio(monsterSound);
+
+music.currentTime=0;
+music.loop=true;
+music.volume=.55;
+
+monsterSound.loop=true;
+monsterSound.volume=0;
+
+safePlay(music);
+safePlay(monsterSound);
+
+$("menu").style.display="none";
+
+running=true;
+resize();
+fullscreen();
+};
+
+// =======================
+// GAME OVER / MENANG
+// =======================
+
+function finish(win){
+
+if(!running)return;
+
+running=false;
+
+joyX=joyY=0;
+joyId=lookId=null;
+
+stopAudio(music);
+stopAudio(monsterSound);
+
+$("danger").style.opacity=0;
+
+if(!win){
+
+$("jumpscare").style.display="block";
+
+const img=$("jumpscare").querySelector("img");
+
+img.style.animation="none";
+void img.offsetWidth;
+img.style.animation="scare .7s ease-out forwards";
+
+stopAudio(deathSound);
+safePlay(deathSound);
+
+deathTimer=setTimeout(()=>{
+$("jumpscare").style.display="none";
+showEnd(false);
+},1800);
+
+}else{
+showEnd(true);
+}
+}
+
+function showEnd(win){
+
+$("menu").style.display="flex";
+
+$("heading").textContent=win?
+"YOU ESCAPED":"GAME OVER";
+
+$("description").textContent=win?
+"Kamu berhasil kabur dari rumah!":
+"Monster menangkapmu!";
+
+$("play").textContent="MAIN LAGI";
+}
+
+// =======================
+// SENTER
+// =======================
+
+$("flash").onclick=()=>{
+if(!running)return;
+
+flashlight=!flashlight;
+
+$("flash").style.opacity=flashlight?1:.4;
+
+notify(flashlight?"Senter ON":"Senter OFF");
+};
+
+// =======================
+// INTERAKSI
+// =======================
+
+$("enter").onclick=()=>{
+
+if(!running)return;
+
+let nearest=null;
+let best=1.35;
+
+for(const item of items){
+
+if(item.taken)continue;
+
+const d=distance(player,item);
+
+if(d<best){
+best=d;
+nearest=item;
+}
+}
+
+if(!nearest){
+notify("Tidak ada barang di dekatmu.");
+return;
+}
+
+if(nearest.type==="key"){
+
+nearest.taken=true;
+keys++;
+
+$("score").textContent="Kunci: "+keys+"/3";
+
+if(keys===3){
+
+$("objective").textContent="Misi: Temukan pintu keluar!";
+
+notify("Semua kunci ditemukan!",4);
+
+}else{
+notify("Kunci ditemukan!");
+}
+
+}else{
+
+if(keys===3){
+finish(true);
+}else{
+notify("Pintu terkunci! Butuh 3 kunci.");
+}
+
+}
+};
+
+// =======================
+// COLLISION
+// =======================
+
+function blocked(x,y){
+
+if(wall(x,y))return true;
+
+for(const p of props){
+
+if(Math.abs(x-p.x)<.28&&
+Math.abs(y-p.y)<.28)return true;
+
+}
+
+return false;
+}
+
+function move(obj,dx,dy){
+
+const r=.16;
+
+if(!blocked(obj.x+dx+r,obj.y+r)&&
+!blocked(obj.x+dx-r,obj.y+r)&&
+!blocked(obj.x+dx+r,obj.y-r)&&
+!blocked(obj.x+dx-r,obj.y-r)){
+obj.x+=dx;
+}
+
+if(!blocked(obj.x+r,obj.y+dy+r)&&
+!blocked(obj.x-r,obj.y+dy+r)&&
+!blocked(obj.x+r,obj.y+dy-r)&&
+!blocked(obj.x-r,obj.y+dy-r)){
+obj.y+=dy;
+}
+}
+
+// =======================
+// TOUCH LANDSCAPE
+// =======================
+
+function point(e){
+
+const r=area.getBoundingClientRect();
+
+if(getComputedStyle(area).transform!=="none"){
+
+return{
+x:e.clientY-r.top,
+y:r.right-e.clientX
+};
+
+}
+
+return{
+x:e.clientX-r.left,
+y:e.clientY-r.top
+};
+}
+
+// =======================
+// ANALOG
+// =======================
+
+const joy=$("joy");
+const stick=$("stick");
+
+function updateJoy(e){
+
+const p=point(e);
+
+let x=p.x-joy.offsetLeft-joy.offsetWidth/2;
+let y=p.y-joy.offsetTop-joy.offsetHeight/2;
+
+const d=Math.hypot(x,y);
+const max=35;
+
+if(d>max){
+x=x/d*max;
+y=y/d*max;
+}
+
+joyX=x/max;
+joyY=y/max;
+
+stick.style.transform=`translate(${x}px,${y}px)`;
+}
+
+joy.onpointerdown=e=>{
+
+if(!running)return;
+
+joyId=e.pointerId;
+joy.setPointerCapture(e.pointerId);
+updateJoy(e);
+};
+
+joy.onpointermove=e=>{
+if(e.pointerId===joyId)updateJoy(e);
+};
+
+function releaseJoy(e){
+
+if(e&&e.pointerId!==joyId)return;
+
+joyId=null;
+joyX=joyY=0;
+
+stick.style.transform="translate(0,0)";
+}
+
+joy.onpointerup=releaseJoy;
+joy.onpointercancel=releaseJoy;
+
+// =======================
+// KAMERA
+// =======================
+
+canvas.onpointerdown=e=>{
+
+if(!running||lookId!==null)return;
+
+lookId=e.pointerId;
+
+const p=point(e);
+
+lookX=p.x;
+lookY=p.y;
+
+canvas.setPointerCapture(e.pointerId);
+};
+
+canvas.onpointermove=e=>{
+
+if(!running||e.pointerId!==lookId)return;
+
+const p=point(e);
+
+player.a+=(p.x-lookX)*.009;
+
+pitch-=(p.y-lookY)*1.2;
+
+pitch=Math.max(-H*.48,Math.min(H*.48,pitch));
+
+lookX=p.x;
+lookY=p.y;
+};
+
+canvas.onpointerup=canvas.onpointercancel=e=>{
+if(e.pointerId===lookId)lookId=null;
+};
+
+// =======================
+// MONSTER AI
+// =======================
+
+function visible(a,b){
+
+const d=distance(a,b);
+const n=Math.ceil(d/.12);
+
+for(let i=1;i<n;i++){
+
+const t=i/n;
+
+if(blocked(
+a.x+(b.x-a.x)*t,
+a.y+(b.y-a.y)*t
+))return false;
+
+}
+
+return true;
+}
+
+// =======================
+// SUARA MONSTER
+// =======================
+
+function updateMonsterSound(d,dt){
+
+const hearingRange=9;
+
+let target=0;
+
+if(d<hearingRange){
+
+target=1-d/hearingRange;
+
+target=Math.pow(target,.75);
+
+target=Math.min(.95,target+.08);
+}
+
+const smoothing=Math.min(1,dt*5);
+
+monsterSound.volume=Math.max(0,Math.min(1,
+monsterSound.volume+
+(target-monsterSound.volume)*smoothing
+));
+
+const danger=d<4?
+Math.min(.8,(4-d)/4):0;
+
+$("danger").style.opacity=danger;
+
+}
+
+// =======================
+// UPDATE GAME
+// =======================
+
+function update(dt){
+
+elapsed+=dt;
+
+const speed=2.2*dt;
+const f=-joyY;
+const s=joyX;
+
+move(player,
+
+(Math.cos(player.a)*f-
+Math.sin(player.a)*s)*speed,
+
+(Math.sin(player.a)*f+
+Math.cos(player.a)*s)*speed
+
+);
+
+const d=distance(player,enemy);
+
+updateMonsterSound(d,dt);
+
+if(d<7&&visible(enemy,player)){
+
+const dx=player.x-enemy.x;
+const dy=player.y-enemy.y;
+const len=Math.hypot(dx,dy)||1;
+
+const speed=(keys===3?1.8:1.25)*dt;
+
+move(enemy,dx/len*speed,dy/len*speed);
+
+}else{
+
+enemyTime+=dt;
+
+if(enemyTime>3){
+
+enemyTime=0;
+enemy.a=Math.random()*Math.PI*2;
+
+}
+
+move(enemy,
+Math.cos(enemy.a)*dt*.55,
+Math.sin(enemy.a)*dt*.55
+);
+
+}
+
+if(distance(player,enemy)<.55){
+
+finish(false);
+return;
+
+}
+
+if(messageTime>0){
+
+messageTime-=dt;
+
+if(messageTime<=0)
+$("msg").textContent="";
+
+}
+
+for(const item of items){
+
+if(!item.taken&&distance(player,item)<1.1){
+
+$("msg").textContent=item.type==="key"?
+"ENTER: Ambil kunci":
+"ENTER: Buka pintu";
+
+messageTime=.2;
+break;
+
+}
+
+}
+
+}
+
+// =======================
+// TEKSTUR LANTAI
+// =======================
+
+const floorSize=128;
+
+const floorTexture=new Uint8ClampedArray(
+floorSize*floorSize*3
+);
+
+for(let y=0;y<floorSize;y++){
+
+for(let x=0;x<floorSize;x++){
+
+const i=(y*floorSize+x)*3;
+
+let grain=((x*17+y*31)%13)-6;
+let b=78+grain;
+
+if(x%32<2||y%32<2)b=27;
+
+if((Math.floor(x/32)+Math.floor(y/32))%2===0)
+b+=7;
+
+floorTexture[i]=b;
+floorTexture[i+1]=b*.75;
+floorTexture[i+2]=b*.55;
+
+}
+
+}
+
+// =======================
+// FURNITURE
+// =======================
+
+function drawProp(type,x,y,w,h,light){
+
+ctx.save();
+
+ctx.fillStyle="#24180f";
+ctx.fillRect(x,y,w,h);
+
+if(type==="shelf"){
+
+ctx.fillStyle="#65422b";
+ctx.fillRect(x,y,w,h);
+
+ctx.fillStyle="#21170f";
+ctx.fillRect(x+w*.07,y+h*.05,w*.86,h*.9);
+
+const colors=[
+"#864336","#526448","#9b7846",
+"#495c70","#705044","#796a53"
+];
+
+for(let row=0;row<3;row++){
+
+const by=y+h*(.08+row*.29);
+
+for(let i=0;i<8;i++){
+
+ctx.fillStyle=colors[(i+row*3)%6];
+
+ctx.fillRect(
+x+w*(.09+i*.103),
+by+h*.03,
+w*.083,
+h*.22
+);
+
+}
+
+ctx.fillStyle="#795338";
+
+ctx.fillRect(
+x+w*.03,
+by+h*.25,
+w*.94,
+h*.035
+);
+
+}
+
+}else if(type==="cabinet"){
+
+ctx.fillStyle="#62402b";
+ctx.fillRect(x,y,w,h);
+
+ctx.strokeStyle="#2e1c13";
+ctx.lineWidth=2;
+
+ctx.strokeRect(
+x+w*.05,y+h*.04,w*.9,h*.92
+);
+
+ctx.fillStyle="#2e1c13";
+ctx.fillRect(x+w*.49,y,w*.025,h);
+
+ctx.fillStyle="#c6a468";
+
+ctx.fillRect(x+w*.39,y+h*.48,w*.05,h*.04);
+ctx.fillRect(x+w*.57,y+h*.48,w*.05,h*.04);
+
+}else{
+
+ctx.fillStyle="#69452c";
+ctx.fillRect(x,y+h*.12,w,h*.15);
+
+ctx.fillStyle="#432b1c";
+ctx.fillRect(x+w*.1,y+h*.25,w*.12,h*.75);
+ctx.fillRect(x+w*.78,y+h*.25,w*.12,h*.75);
+
+}
+
+ctx.fillStyle=`rgba(0,0,0,${1-light})`;
+ctx.fillRect(x,y,w,h);
+
+ctx.restore();
+}
+
+// =======================
+// RENDER 3D
+// =======================
+
+const FOV=Math.PI/3;
+const zBuffer=[];
+
+function render(){
+
+const mid=H/2+pitch;
+const step=2;
+
+ctx.fillStyle="#211d1a";
+ctx.fillRect(0,0,W,Math.max(0,mid));
+
+ctx.fillStyle="#30251c";
+ctx.fillRect(0,mid,W,H-mid);
+
+const cos=Math.cos(player.a);
+const sin=Math.sin(player.a);
+const plane=Math.tan(FOV/2);
+
+// LANTAI
+
+const image=ctx.getImageData(0,0,W,H);
+const data=image.data;
+
+for(let y=Math.max(0,Math.floor(mid)+1);y<H;y++){
+
+const depth=H*.42/(y-mid);
+
+const leftX=cos+sin*plane;
+const leftY=sin-cos*plane;
+
+const rightX=cos-sin*plane;
+const rightY=sin+cos*plane;
+
+let wx=player.x+depth*leftX;
+let wy=player.y+depth*leftY;
+
+const dx=depth*(rightX-leftX)/W;
+const dy=depth*(rightY-leftY)/W;
+
+const light=flashlight?
+Math.max(.15,1-depth/18):.12;
+
+for(let x=0;x<W;x++){
+
+const tx=((Math.floor(wx*64)%128)+128)%128;
+const ty=((Math.floor(wy*64)%128)+128)%128;
+
+const ti=(ty*128+tx)*3;
+const pi=(y*W+x)*4;
+
+data[pi]=floorTexture[ti]*light;
+data[pi+1]=floorTexture[ti+1]*light;
+data[pi+2]=floorTexture[ti+2]*light;
+data[pi+3]=255;
+
+wx+=dx;
+wy+=dy;
+
+}
+
+}
+
+ctx.putImageData(image,0,0);
+
+// TEMBOK
+
+zBuffer.length=0;
+
+for(let x=0;x<W;x+=step){
+
+const angle=player.a+(x/W-.5)*FOV;
+
+const dx=Math.cos(angle);
+const dy=Math.sin(angle);
+
+let d=0;
+
+while(d<25&&!wall(
+player.x+dx*d,
+player.y+dy*d
+)){
+d+=.035;
+}
+
+const hx=player.x+dx*d;
+const hy=player.y+dy*d;
+
+const cellX=Math.floor(hx);
+const cellY=Math.floor(hy);
+
+const dist=Math.max(.1,
+d*Math.cos(angle-player.a));
+
+zBuffer.push(dist);
+
+const height=H*.85/dist;
+const top=mid-height/2;
+
+const index=Math.abs(
+cellX*7+cellY*13
+)%6;
+
+const tex=textures[index];
+
+let u;
+
+if(Math.abs(hx-Math.round(hx))<
+Math.abs(hy-Math.round(hy))){
+
+u=hy-Math.floor(hy);
+
+}else{
+
+u=hx-Math.floor(hx);
+
+}
+
+const light=flashlight?
+Math.max(.12,1-dist/15):.12;
+
+if(tex.complete&&tex.naturalWidth>0){
+
+const tx=Math.min(
+tex.naturalWidth-1,
+Math.floor(u*tex.naturalWidth)
+);
+
+ctx.drawImage(
+tex,
+tx,0,1,tex.naturalHeight,
+x,top,step+1,height
+);
+
+ctx.fillStyle=`rgba(0,0,0,${1-light})`;
+ctx.fillRect(x,top,step+1,height);
+
+}else{
+
+const b=Math.floor(180*light);
+
+ctx.fillStyle=
+`rgb(${b},${Math.floor(b*.83)},${Math.floor(b*.68)})`;
+
+ctx.fillRect(x,top,step+1,height);
+
+ctx.fillStyle="rgba(0,0,0,.25)";
+
+for(let j=1;j<6;j++){
+ctx.fillRect(x,top+height*j/6,step+1,2);
+}
+
+}
+
+}
+
+// =======================
+// SPRITES
+// =======================
+
+const sprites=[
+
+...items.filter(i=>!i.taken),
+...props,
+{...enemy,type:"enemy"}
+
+];
+
+sprites.sort((a,b)=>
+distance(player,b)-distance(player,a)
+);
+
+for(const s of sprites){
+
+let angle=Math.atan2(
+s.y-player.y,s.x-player.x
+)-player.a;
+
+angle=Math.atan2(
+Math.sin(angle),Math.cos(angle)
+);
+
+if(Math.abs(angle)>FOV*.8)continue;
+
+const d=distance(player,s)*Math.cos(angle);
+
+if(d<.15)continue;
+
+const sx=W/2+
+Math.tan(angle)*W/(2*Math.tan(FOV/2));
+
+const size=H*.75/d;
+
+let sh=size;
+let sw=size*.4;
+
+if(s.type==="key"){
+sh=size*.18;
+sw=sh;
+}
+
+if(s.type==="exit"){
+sh=size*1.1;
+sw=sh*.55;
+}
+
+if(s.type==="shelf"){
+sh=size*.85;
+sw=size*.65;
+}
+
+if(s.type==="cabinet"){
+sh=size*.8;
+sw=size*.5;
+}
+
+if(s.type==="table"){
+sh=size*.4;
+sw=size*.65;
+}
+
+if(s.type==="enemy"){
+
+sh=size*1.2;
+sw=sh*.55;
+
+if(monsterImg.complete&&monsterImg.naturalWidth>0){
+
+sw=sh*monsterImg.naturalWidth/monsterImg.naturalHeight;
+
+}
+
+}
+
+const bottom=mid+H*.42/d;
+const top=bottom-sh;
+
+const light=flashlight?
+Math.max(.15,1-d/18):.15;
+
+for(let x=Math.max(0,Math.floor(sx-sw/2));
+x<Math.min(W,sx+sw/2);x+=2){
+
+if(d>zBuffer[Math.floor(x/step)])continue;
+
+const u=(x-(sx-sw/2))/sw;
+
+// KUNCI
+
+if(s.type==="key"){
+
+ctx.fillStyle="#ffcf35";
+ctx.fillRect(x,top,3,sh);
+
+}
+
+// PINTU
+
+else if(s.type==="exit"){
+
+ctx.fillStyle="#69452d";
+ctx.fillRect(x,top,3,sh);
+
+ctx.fillStyle="#392518";
+ctx.fillRect(x,top+sh*.08,3,sh*.35);
+
+if(u>.78&&u<.88){
+
+ctx.fillStyle="#ffda60";
+ctx.fillRect(x,top+sh*.5,3,sh*.04);
+
+}
+
+}
+
+// MONSTER
+
+else if(s.type==="enemy"){
+
+if(monsterImg.complete&&monsterImg.naturalWidth>0){
+
+const tx=Math.max(0,Math.min(
+monsterImg.naturalWidth-1,
+Math.floor(u*monsterImg.naturalWidth)
+));
+
+ctx.drawImage(
+monsterImg,
+tx,0,1,monsterImg.naturalHeight,
+x,top,3,sh
+);
+
+}else{
+
+ctx.fillStyle="#62594f";
+ctx.fillRect(x,top+sh*.25,3,sh*.75);
+
+ctx.fillStyle="#c6b9a9";
+ctx.fillRect(x,top,3,sh*.25);
+
+if((u>.3&&u<.4)||(u>.6&&u<.7)){
+
+ctx.fillStyle="red";
+ctx.fillRect(x,top+sh*.1,3,sh*.04);
+
+}
+
+}
+
+}
+
+else{
+
+drawProp(s.type,x,top,3,sh,light);
+
+}
+
+}
+
+}
+
+// =======================
+// EFEK SENTER
+// =======================
+
+const v=ctx.createRadialGradient(
+W/2,H/2,10,
+W/2,H/2,Math.max(W,H)*.65
+);
+
+v.addColorStop(0,"transparent");
+v.addColorStop(1,"rgba(0,0,0,.95)");
+
+ctx.fillStyle=v;
+ctx.fillRect(0,0,W,H);
+
+if(!flashlight){
+
+ctx.fillStyle="rgba(0,0,0,.45)";
+ctx.fillRect(0,0,W,H);
+
+}
+
+// CROSSHAIR
+
+ctx.fillStyle="white";
+ctx.fillRect(W/2-4,H/2,8,1);
+ctx.fillRect(W/2,H/2-4,1,8);
+
+}
+
+// =======================
+// GAME LOOP
+// =======================
+
+function loop(t){
+
+const dt=Math.min((t-(last||t))/1000,.05);
+last=t;
+
+if(running){
+
+update(dt);
+
+if(running)render();
+
+}
+
+requestAnimationFrame(loop);
+
+}
+
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
